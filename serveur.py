@@ -24,6 +24,7 @@ def connexion_db():
     return db
 
 
+
 def initialiser_db():
     with connexion_db() as db:
         db.execute("""
@@ -33,15 +34,16 @@ def initialiser_db():
             mot_de_passe TEXT NOT NULL
         )
         """)
+
         db.execute("""
         CREATE TABLE IF NOT EXISTS souvenirs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             utilisateur_id INTEGER NOT NULL,
             contenu TEXT NOT NULL,
-            FOREIGN KEY (utilisateur_id)
-                REFERENCES utilisateurs(id)
+            FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
         )
         """)
+
         db.execute("""
         CREATE TABLE IF NOT EXISTS historique (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,6 +55,42 @@ def initialiser_db():
         )
         """)
 
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS conversations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            utilisateur_id INTEGER NOT NULL,
+            titre TEXT NOT NULL DEFAULT 'Nouvelle conversation',
+            date_creation TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+        )
+        """)
+
+        colonnes = [
+            ligne[1] for ligne in
+            db.execute("PRAGMA table_info(historique)").fetchall()
+        ]
+
+        if "conversation_id" not in colonnes:
+            db.execute(
+                "ALTER TABLE historique ADD COLUMN conversation_id INTEGER"
+            )
+
+        utilisateurs = db.execute("""
+            SELECT DISTINCT utilisateur_id
+            FROM historique
+            WHERE conversation_id IS NULL
+        """).fetchall()
+
+        for (utilisateur_id,) in utilisateurs:
+            curseur = db.execute(
+                "INSERT INTO conversations (utilisateur_id, titre) VALUES (?, ?)",
+                (utilisateur_id, "Ancienne conversation")
+            )
+            db.execute(
+                "UPDATE historique SET conversation_id = ? "
+                "WHERE utilisateur_id = ? AND conversation_id IS NULL",
+                (curseur.lastrowid, utilisateur_id)
+            )
 
 def souvenirs_utilisateur(utilisateur_id):
     with connexion_db() as db:
