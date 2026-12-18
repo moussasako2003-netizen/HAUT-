@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.db
+*.json
+.env
+*.tar.gz
+serveur_backup*
+serveur_avant_*

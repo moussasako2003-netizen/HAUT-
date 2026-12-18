@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inscription - HAUT</title>
+</head>
+<body>
+    <h1>Créer un compte HAUT</h1>
+
+    <form id="formulaire">
+        <input id="identifiant" placeholder="Identifiant" minlength="3" required>
+        <br><br>
+        <input id="motdepasse" type="password" placeholder="Mot de passe (8 caractères minimum)" minlength="8" required>
+        <br><br>
+        <button type="submit">Créer mon compte</button>
+    </form>
+
+    <p id="message"></p>
+    <a href="connexion.html">J'ai déjà un compte</a>
+
+    <script>
+    document.getElementById("formulaire").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        try {
+            const resultat = await fetch("/api/inscription", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    identifiant: document.getElementById("identifiant").value,
+                    mot_de_passe: document.getElementById("motdepasse").value
+                })
+            });
+
+            const data = await resultat.json();
+            document.getElementById("message").textContent =
+                data.message || data.erreur;
+
+            if (resultat.ok) {
+                setTimeout(() => {
+                    location.href = "connexion.html";
+                }, 1500);
+            }
+        } catch (erreur) {
+            document.getElementById("message").textContent =
+                "Impossible de contacter HAUT.";
+        }
+    });
+    </script>
+</body>
+</html>
+

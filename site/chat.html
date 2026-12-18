@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discuter avec HAUT</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0b1220;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+header {
+    background: #142b46;
+    padding: 20px;
+    text-align: center;
+}
+header h1 {
+    color: #60a5fa;
+    margin: 0;
+}
+#messages {
+    padding: 15px;
+    height: 65vh;
+    overflow-y: auto;
+}
+.message {
+    padding: 13px;
+    margin: 12px 0;
+    border-radius: 12px;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+}
+.user {
+    background: #2563eb;
+    margin-left: auto;
+}
+.haut {
+    background: #243247;
+    margin-right: auto;
+}
+footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    display: flex;
+    background: #172235;
+    padding: 10px;
+    box-sizing: border-box;
+    gap: 8px;
+}
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+}
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+<button onclick="deconnexion()">Déconnexion</button>
+<button onclick="nouvelleConversation()">Nouvelle conversation</button>
+<button onclick="voirConversations()">Mes conversations</button>
+<header>
+<h1>HAUT 🤖</h1>
+<p id="nomUtilisateur">Chargement...</p>
+
+<p>Ton assistant intelligent</p>
+</header>
+<div id="messages">
+<div class="message haut">
+Bonjour ! Je suis HAUT, créé par Balla.
+Comment puis-je t'aider ?
+</div>
+</div>
+
+<footer>
+<input id="question" placeholder="Pose ta question...">
+<button onclick="envoyer()">Envoyer</button>
+</footer>
+
+<script>async function deconnexion() {
+    await fetch("/api/deconnexion", {
+        method: "POST"
+    });
+
+    location.href = "/";
+}
+
+async function voirHistorique() {
+    try {
+        const resultat = await fetch("/api/historique");
+        if (!resultat.ok) {
+            alert("Impossible de charger l'historique.");
+            return;
+        }
+
+        const conversations = await resultat.json();
+        const messages = document.getElementById("messages");
+        messages.innerHTML = "";
+
+        if (conversations.length === 0) {
+            messages.textContent = "Aucune ancienne conversation.";
+            return;
+        }
+
+        conversations.forEach(element => {
+            const div = document.createElement("div");
+            div.className = element.role === "user"
+                ? "message user" : "message haut";
+            div.textContent = element.contenu;
+            messages.appendChild(div);
+        });
+    } catch (erreur) {
+        alert("Erreur lors du chargement de l'historique.");
+    }
+}
+
+async function nouvelleConversation() {
+    const resultat = await fetch("/api/conversations/nouvelle", {
+        method: "POST"
+    });
+
+    if (!resultat.ok) {
+        alert("Impossible de créer une conversation.");
+        return;
+    }
+
+    document.getElementById("messages").innerHTML =
+        '<div class="message haut">Bonjour ! Nouvelle conversation. Comment puis-je t’aider ?</div>';
+}
+
+async function voirConversations() {
+    const resultat = await fetch("/api/conversations");
+
+    if (!resultat.ok) {
+        alert("Impossible de charger les conversations.");
+        return;
+    }
+
+    const conversations = await resultat.json();
+
+    if (conversations.length === 0) {
+        alert("Aucune conversation enregistrée.");
+        return;
+    }
+
+    const choix = conversations.map((c, i) =>
+        (i + 1) + ". " + c.titre + " (ID " + c.id + ")"
+    ).join("\\n");
+
+    const numero = prompt("Choisis une conversation :\\n" + choix);
+    if (numero === null) return;
+
+    const index = Number(numero) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= conversations.length) {
+        alert("Choix invalide.");
+        return;
+    }
+
+    const conversation = conversations[index];
+
+    const ouverture = await fetch(
+        "/api/conversations/" + conversation.id + "/ouvrir",
+        { method: "POST" }
+    );
+
+    if (!ouverture.ok) {
+        alert("Impossible d'ouvrir cette conversation.");
+        return;
+    }
+
+    await chargerHistorique();
+}
+
+async function chargerHistorique() {
+    const resultat = await fetch("/api/historique");
+    if (!resultat.ok) {
+        alert("Impossible de charger les messages.");
+        return;
+    }
+
+    const conversations = await resultat.json();
+    const messages = document.getElementById("messages");
+    messages.innerHTML = "";
+
+    conversations.forEach(element => {
+        const div = document.createElement("div");
+        div.className = element.role === "user"
+            ? "message user" : "message haut";
+        div.textContent = element.contenu;
+        messages.appendChild(div);
+    });
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+async function afficherUtilisateur() {
+    try {
+        const resultat = await fetch("/api/moi");
+        const data = await resultat.json();
+        document.getElementById("nomUtilisateur").textContent =
+            "Bonjour " + data.identifiant + " 👋";
+    } catch (erreur) {
+        document.getElementById("nomUtilisateur").textContent = "Utilisateur";
+    }
+}
+
+afficherUtilisateur();
+
+async function envoyer() {
+    let champ = document.getElementById("question");
+    let texte = champ.value.trim();
+
+    if (!texte) return;
+
+    let messages = document.getElementById("messages");
+
+    let utilisateur = document.createElement("div");
+    utilisateur.className = "message user";
+    utilisateur.textContent = texte;
+    messages.appendChild(utilisateur);
+
+    champ.value = "";
+
+    let reponse = document.createElement("div");
+    reponse.className = "message haut";
+    reponse.textContent = "HAUT réfléchit...";
+    messages.appendChild(reponse);
+
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+        let resultat = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: texte
+            })
+        });
+
+        let data = await resultat.json();
+
+        if (!resultat.ok) {
+            throw new Error(data.erreur || "Erreur du serveur");
+        }
+
+        reponse.textContent = data.reponse || "Je n'ai pas reçu de réponse.";
+    } catch (erreur) {
+        reponse.textContent = "Erreur : impossible de contacter HAUT. Vérifie le serveur.";
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+}
+</script>
+
