@@ -200,7 +200,7 @@ def pages(fichier):
             return send_from_directory(DOSSIER, "index.html"), 401
         return send_from_directory(DOSSIER, "chat.html")
 
-    if fichier in ("inscription.html", "connexion.html"):
+    if fichier in ("inscription.html", "connexion.html", "invite.html"):
         return send_from_directory(DOSSIER, fichier)
 
     return "Page introuvable", 404
@@ -501,6 +501,49 @@ def discuter():
         }), 500
 
 
+@app.route("/api/chat-invite", methods=["POST"])
+def discuter_invite():
+    cle = os.getenv("OPENROUTER_API_KEY")
+
+    if not cle:
+        return jsonify({"reponse": "IA non configurée."}), 500
+
+    donnees = request.get_json(silent=True) or {}
+    question = donnees.get("question", "").strip()
+
+    if not question:
+        return jsonify({"reponse": "Écris une question."}), 400
+
+    try:
+        resultat = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {cle}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": "openai/gpt-4o-mini",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "Tu es HAUT, un assistant intelligent. Réponds simplement en français."
+                    },
+                    {"role": "user", "content": question}
+                ]
+            },
+            timeout=60
+        )
+
+        resultat.raise_for_status()
+        texte = resultat.json()["choices"][0]["message"]["content"]
+
+        return jsonify({"reponse": texte})
+
+    except Exception as erreur:
+        print("ERREUR INVITÉ :", repr(erreur))
+        return jsonify({
+            "reponse": "Problème de connexion à mon intelligence artificielle."
+        }), 500
 initialiser_db()
 
 if __name__ == "__main__":

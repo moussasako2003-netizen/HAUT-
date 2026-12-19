@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAUT - Mode invité</title>
+<style>
+body {
+    margin: 0;
+    background: #0b1220;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+}
+h1 { color: #60a5fa; text-align: center; }
+#messages {
+    height: 65vh;
+    overflow-y: auto;
+    background: #142b46;
+    padding: 15px;
+    border-radius: 12px;
+}
+.message {
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    white-space: pre-wrap;
+}
+.user { background: #2563eb; text-align: right; }
+.haut { background: #263b55; }
+form { display: flex; gap: 8px; margin-top: 15px; }
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border-radius: 8px;
+    border: 0;
+}
+button {
+    padding: 13px;
+    background: #2563eb;
+    color: white;
+    border: 0;
+    border-radius: 8px;
+}
+a { color: #93c5fd; }
+</style>
+</head>
+<body>
+
+<h1>HAUT 🤖</h1>
+<p style="text-align:center">Mode invité : aucune conversation n'est sauvegardée.</p>
+
+<div id="messages">
+    <div class="message haut">Bonjour ! Je suis HAUT. Comment puis-je t'aider ?</div>
+</div>
+
+<form id="formulaire">
+    <input id="question" placeholder="Écris ta question..." autocomplete="off">
+    <button type="submit">Envoyer</button>
+</form>
+
+<p><a href="/">Retour à l'accueil</a></p>
+
+<script>
+const formulaire = document.getElementById("formulaire");
+const champ = document.getElementById("question");
+const messages = document.getElementById("messages");
+
+formulaire.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const texte = champ.value.trim();
+    if (!texte) return;
+
+    const utilisateur = document.createElement("div");
+    utilisateur.className = "message user";
+    utilisateur.textContent = texte;
+    messages.appendChild(utilisateur);
+
+    champ.value = "";
+
+    const reponse = document.createElement("div");
+    reponse.className = "message haut";
+    reponse.textContent = "HAUT réfléchit...";
+    messages.appendChild(reponse);
+
+    try {
+        const resultat = await fetch("/api/chat-invite", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({question: texte})
+        });
+
+        const data = await resultat.json();
+        if (!resultat.ok) throw new Error(data.erreur || "Erreur serveur");
+
+        reponse.textContent = data.reponse || "Pas de réponse reçue.";
+    } catch (erreur) {
+        reponse.textContent = "Impossible de contacter HAUT. Réessaie.";
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+});
+</script>
+
+</body>
+</html>
+
