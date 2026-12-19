@@ -479,7 +479,7 @@ def discuter():
                 "Content-Type": "application/json"
             },
             json={
-                "model": "openai/gpt-4o-mini",
+                "model": "prime-intellect/intellect-4:free",
                 "messages": messages
             },
             timeout=60
@@ -522,7 +522,7 @@ def discuter_invite():
                 "Content-Type": "application/json"
             },
             json={
-                "model": "openai/gpt-4o-mini",
+                "model": "prime-intellect/intellect-4:free",
                 "messages": [
                     {
                         "role": "system",
